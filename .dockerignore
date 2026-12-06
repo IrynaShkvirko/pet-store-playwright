@@ -1,0 +1,12 @@
+.pet-store
+.venv
+.git
+.pytest_cache
+.mypy_cache
+allure-results
+allure-report
+test-results
+.env
+**/__pycache__
+*.egg-info
+dist

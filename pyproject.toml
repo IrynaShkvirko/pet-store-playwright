@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pet-store-playwright"
+version = "0.1.0"
+description = "Petstore API tests on Playwright and Python"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest",
+    "pytest-playwright",
+    "pytest-timeout",
+    "allure-pytest",
+    "faker",
+    "pydantic-settings",
+    "openapi-core",
+]
+
+[tool.setuptools.packages.find]
+include = ["api*", "config*"]
