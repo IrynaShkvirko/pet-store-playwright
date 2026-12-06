@@ -111,16 +111,15 @@ Point at another Petstore instance by editing the `environment:` block in `docke
 ## Run on CI (GitHub Actions)
 
 The workflow [.github/workflows/api-tests.yml](.github/workflows/api-tests.yml) installs the project on
-Python 3.12 and runs `pytest`. It is triggered **manually only** (`workflow_dispatch`):
+Python 3.12 and runs `pytest`. It runs:
 
-- GitHub UI: **Actions → API tests → Run workflow**
-- CLI:
+- **Automatically on pull requests** (`pull_request`): when a PR is opened, reopened, or new commits are pushed to it.
+  The result shows up as the "API tests" check on the PR.
+- **Manually** (`workflow_dispatch`): **Actions → API tests → Run workflow**, or:
 
 ```bash
 gh workflow run api-tests.yml
 ```
-
-To run it on every push/PR, add `push:` / `pull_request:` triggers under `on:`.
 
 ## Troubleshooting
 
