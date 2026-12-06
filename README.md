@@ -1,0 +1,138 @@
+# pet-store-playwright
+
+API test suite for the public [Swagger Petstore](https://petstore.swagger.io) (`/v2`), written in Python with
+[pytest](https://docs.pytest.org) and Playwright's `APIRequestContext` (no browser is used).
+
+- Every successful response is validated against the Petstore OpenAPI (Swagger 2.0) spec via `openapi-core`.
+- Each request/response is attached to an [Allure](https://allurereport.org) report.
+- Test data is generated with `faker`.
+
+## Project layout
+
+```
+api/
+  client.py          ApiClient: one Playwright request context + pet/store/user controllers
+  requests.py        send(): HTTP call, Allure attachments, ApiError on 4xx/5xx, schema validation
+  controller/        PetController, StoreController, UserController
+  model/pet.py       random_pet() test data builder
+config/settings.py   Settings (env vars / .env)
+tests/
+  conftest.py        fixtures: client (anonymous), admin, user (logged in)
+  test_pets.py  test_store.py  test_user.py  test_requests.py
+pytest.ini           testpaths, 60s timeout, --alluredir=allure-results
+Dockerfile, docker-compose.yml, .github/workflows/api-tests.yml
+```
+
+## Configuration
+
+Settings are read from environment variables or a `.env` file in the repo root (see `.env.example`).
+All have defaults pointing at the public Petstore, so `.env` is optional.
+
+| Variable | Default |
+|---|---|
+| `PETSTORE_URL` | `https://petstore.swagger.io` |
+| `PETSTORE_API_PREFIX_PATH` | `/v2` |
+| `PETSTORE_SWAGGER_URL` | `https://petstore.swagger.io/v2/swagger.json` |
+
+## Run locally
+
+Requires Python 3.12+ (`.python-version` pins 3.12.14).
+
+```bash
+python3.12 -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
+PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pip install -r requirements.txt
+```
+
+Optionally copy the env template:
+
+```bash
+cp .env.example .env
+```
+
+Run the tests:
+
+```bash
+pytest
+```
+
+Useful variations:
+
+```bash
+pytest tests/test_pets.py -v
+```
+
+```bash
+pytest -k "inventory" -v
+```
+
+### Allure report
+
+Results are written to `allure-results/` on every run. To view them you need the Allure CLI
+(e.g. `brew install allure`):
+
+```bash
+allure serve allure-results
+```
+
+## Run in Docker
+
+Build and run with Compose (results are mounted back to `./allure-results`):
+
+```bash
+docker compose up --build
+```
+
+Or with plain Docker:
+
+```bash
+docker build -t pet-store-tests .
+```
+
+```bash
+docker run --rm -v "$PWD/allure-results:/app/allure-results" pet-store-tests
+```
+
+Pass extra pytest args by overriding the command:
+
+```bash
+docker compose run --rm api-tests pytest tests/test_user.py -v
+```
+
+Point at another Petstore instance by editing the `environment:` block in `docker-compose.yml`, or
+`docker run -e PETSTORE_URL=...`.
+
+## Run on CI (GitHub Actions)
+
+The workflow [.github/workflows/api-tests.yml](.github/workflows/api-tests.yml) installs the project on
+Python 3.12 and runs `pytest`. It is triggered **manually only** (`workflow_dispatch`):
+
+- GitHub UI: **Actions → API tests → Run workflow**
+- CLI:
+
+```bash
+gh workflow run api-tests.yml
+```
+
+To run it on every push/PR, add `push:` / `pull_request:` triggers under `on:`.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `pip install` hangs or downloads browsers | Set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. The suite only uses the API client; no browsers are needed, so don't run `playwright install`. |
+| `ModuleNotFoundError: api` / `config` | Run `pytest` from the repo root (`pytest.ini` sets `pythonpath = .`), or `pip install -e .`. |
+| `requires-python >=3.12` / syntax errors on `str \| None` | Use Python 3.12+. |
+| Playwright driver fails in a slim Linux image (`libatomic.so.1` missing) | Install `libatomic1` (the `Dockerfile` already does). |
+| `ApiError: [GET] ... => 404` / random 5xx failures | The public Petstore is shared and flaky: data created by one request may not be readable by the next, or other users may delete it. Re-run the failing test; if it persists, check https://petstore.swagger.io is up. |
+| `openapi_core` validation error (e.g. `InvalidData`, missing field) | The live response doesn't match the Swagger spec. Check the Allure step attachments for the actual body and compare with `PETSTORE_SWAGGER_URL`. |
+| Test killed with `Timeout >60.0s` | Network slowness. Raise the limit for one run with `pytest --timeout=120`. |
+| Spec can't be loaded / connection errors behind a proxy | Set `HTTPS_PROXY`, or check `PETSTORE_SWAGGER_URL` is reachable (`curl -I $PETSTORE_SWAGGER_URL`). |
+| Old Allure results mixed with new ones | Delete `allure-results/` before the run, or pass `--clean-alluredir`. |
+| Docker: `allure-results` owned by root | Files are written by the container's root user; `sudo chown -R $USER allure-results` or delete them. |
