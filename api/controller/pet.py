@@ -24,7 +24,9 @@ class PetController(BaseController):
 
     @allure_step("[PetController] addNew")
     def add_new(self, pet: dict):
-        return self._send("pet", method="POST", json_body=pet).body
+        created = self._send("pet", method="POST", json_body=pet).body
+        self._register_cleanup(f"pet {created['id']}", lambda api: api.pet.delete(created["id"]))
+        return created
 
     @allure_step("[PetController] update")
     def update(self, pet: dict):

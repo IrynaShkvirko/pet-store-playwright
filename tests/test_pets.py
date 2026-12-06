@@ -8,7 +8,6 @@ from api.model.pet import random_pet
 def test_pet_can_be_received_by_id(client):
     created = client.pet.add_new(random_pet())
     pet = client.pet.get_by_id(created["id"])
-    client.pet.delete(created["id"])
     assert pet["id"] == created["id"]
 
 
@@ -30,10 +29,7 @@ def test_pet_can_be_received_by_several_statuses(client):
 def test_pet_can_be_received_by_tag(client):
     tag = f"tag-{uuid4().hex}"
     created = client.pet.add_new({**random_pet(), "tags": [{"id": 1, "name": tag}]})
-    try:
-        pets = client.pet.find_by_tags(tag)
-    finally:
-        client.pet.delete(created["id"])
+    pets = client.pet.find_by_tags(tag)
     assert any(pet["id"] == created["id"] for pet in pets)
     assert any(any(item["name"] == tag for item in pet["tags"]) for pet in pets)
 
