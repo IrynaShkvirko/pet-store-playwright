@@ -3,6 +3,7 @@ from uuid import uuid4
 import pytest
 
 from api.model.pet import random_pet
+from api.requests import ApiError
 
 
 def test_pet_can_be_received_by_id(client):
@@ -47,4 +48,13 @@ def test_pet_can_be_added_updated_and_deleted(admin):
     assert updated == {**newer, "id": added["id"]}, "Expected updated pet to equal data used upon updating"
 
     admin.pet.delete(added["id"])
-    # TODO: assert 404 on get of the deleted pet
+    with pytest.raises(ApiError) as error:
+        admin.pet.get_by_id(added["id"])
+    assert error.value.status_code == 404, "Deleted pet must not be found"
+
+
+def test_unknown_pet_is_not_found(client):
+    with pytest.raises(ApiError) as error:
+        client.pet.get_by_id(-1)
+    assert error.value.status_code == 404
+    assert error.value.body["message"] == "Pet not found"

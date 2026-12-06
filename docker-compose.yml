@@ -1,10 +1,9 @@
 services:
   api-tests:
     build: .
-    environment:
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      PETSTORE_URL: https://petstore.swagger.io
-      PETSTORE_API_PREFIX_PATH: /v2
-      PETSTORE_SWAGGER_URL: https://petstore.swagger.io/v2/swagger.json
+    # Settings have defaults (config/settings.py); override any of them in an optional .env file.
+    env_file:
+      - path: .env
+        required: false
     volumes:
       - ./allure-results:/app/allure-results

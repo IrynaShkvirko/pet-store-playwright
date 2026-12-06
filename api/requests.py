@@ -22,6 +22,9 @@ _DIGITS = re.compile(r"^\d+$")
 _DOUBLE = re.compile(r"^[+-]?\d*\.?\d+$")
 _openapi: OpenAPI | None = None
 _SECRET_KEYS = {"password", "token", "api_key"}
+# shortcut: the public Petstore answers 500 to reads while pets change (worse with parallel tests).
+# GETs are safe to repeat, so retry them; set to 1 when testing against a stable server.
+_GET_ATTEMPTS = 5
 log = logging.getLogger("petstore")
 
 
@@ -53,13 +56,13 @@ class ApiError(Exception):
 
 
 class _OpenApiRequest:
-    def __init__(self, method: str, request_url: str, body: bytes | None):
+    def __init__(self, method: str, request_url: str):
         parts = urlsplit(request_url)
         self.host_url = "http://spec.test"
         self.path = _spec_path(parts.path)
         self.method = method.lower()
-        self.body = body
-        self.content_type = "application/json" if body else ""
+        self.body = None
+        self.content_type = ""
         self.parameters = RequestParameters(
             query=ImmutableMultiDict(parse_qs(parts.query)),
             header=Headers(),
@@ -95,9 +98,14 @@ def send(
         options["data"] = json_body
 
     log.debug("%s %s params=%s body=%s", method, url, redact(params), redact(json_body))
-    started = time.monotonic()
-    response = context.fetch(url, **options)
-    elapsed_ms = (time.monotonic() - started) * 1000
+    for attempt in range(1, _GET_ATTEMPTS + 1):
+        started = time.monotonic()
+        response = context.fetch(url, **options)
+        elapsed_ms = (time.monotonic() - started) * 1000
+        if method != "GET" or response.status != 500 or attempt == _GET_ATTEMPTS:
+            break
+        log.warning("%s %s -> 500, retrying (attempt %d of %d)", method, url, attempt + 1, _GET_ATTEMPTS)
+        time.sleep(0.3)
     raw = response.body()
     content_type = response.headers.get("content-type", "")
     if raw and "json" in content_type:
@@ -112,11 +120,9 @@ def send(
     level = logging.WARNING if response.status >= 400 else logging.INFO
     log.log(level, "%s %s -> %s (%.0f ms)", method, url, response.status, elapsed_ms)
     log.debug("response body=%s", shown_body)
-    # got throws on 4xx/5xx. The TypeScript send() does not validate those.
+    # Error responses are raised, not schema-checked; tests assert on ApiError.status_code / .body.
     if response.status >= 400:
         raise ApiError(response.status, method, response.url, body)
-    if raw and "json" not in content_type:
-        body = json.loads(raw)
     if validate:
         validate_response(
             method=method,
@@ -139,7 +145,7 @@ def validate_response(
 ) -> None:
     document = _load_spec() if spec is None else OpenAPI.from_dict(_as_openapi3(spec), config=_config())
     document.validate_response(
-        _OpenApiRequest(method, request_url, None),
+        _OpenApiRequest(method, request_url),
         _OpenApiResponse(status_code, body, content_type),
     )
 
