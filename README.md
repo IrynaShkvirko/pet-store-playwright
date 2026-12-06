@@ -6,6 +6,9 @@ API test suite for the public [Swagger Petstore](https://petstore.swagger.io) (`
 - Every successful response is validated against the Petstore OpenAPI (Swagger 2.0) spec via `openapi-core`.
 - Each request/response is attached to an [Allure](https://allurereport.org) report.
 - Test data is generated with `faker`.
+- Everything a test creates (pets, orders, users) is deleted at teardown, whether the test passed or failed.
+  `pet.add_new`, `store.place_order` and `user.register` register their own delete with the `cleanup` fixture,
+  so tests don't need `try/finally`. A cleanup failure (other than 404 "already gone") shows up as a test error.
 
 ## Project layout
 
@@ -13,11 +16,12 @@ API test suite for the public [Swagger Petstore](https://petstore.swagger.io) (`
 api/
   client.py          ApiClient: one Playwright request context + pet/store/user controllers
   requests.py        send(): HTTP call, Allure attachments, ApiError on 4xx/5xx, schema validation
+  cleanup.py         CleanupRegistry: deletes everything a test created, even if the test fails
   controller/        PetController, StoreController, UserController
   model/pet.py       random_pet() test data builder
 config/settings.py   Settings (env vars / .env)
 tests/
-  conftest.py        fixtures: client (anonymous), admin, user (logged in)
+  conftest.py        fixtures: client (anonymous), admin, user (logged in), cleanup
   test_pets.py  test_store.py  test_user.py  test_requests.py
 pytest.ini           testpaths, 60s timeout, --alluredir=allure-results
 Dockerfile, docker-compose.yml, .github/workflows/api-tests.yml
