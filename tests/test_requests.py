@@ -51,3 +51,11 @@ def test_response_missing_required_field_fails():
             body=b"{}",
             spec=SPEC,
         )
+
+
+def testredact_masks_secrets_at_any_depth():
+    from api.requests import redact
+
+    data = {"username": "u", "password": "p", "items": [{"token": "t", "name": "n"}]}
+    assert redact(data) == {"username": "u", "password": "***", "items": [{"token": "***", "name": "n"}]}
+    assert data["password"] == "p", "original must not be modified"

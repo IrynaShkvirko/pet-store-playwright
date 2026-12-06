@@ -18,12 +18,13 @@ class UserController(BaseController):
     def get_by_username(self, username: str):
         return self._send(f"user/{username}").body
 
-    @allure_step("[UserController] login")
+    @allure_step("[UserController] login", secret_result=True)
     def login(self, username: str, password: str) -> str:
         # shortcut: petstore.swagger.io returns {code,type,message} and no token header; the spec says a string body
         response = self._send(
             "user/login",
             params={"username": username, "password": password},
             validate=False,
+            secret_response=True,
         )
         return response.headers.get("token") or response.body["message"]

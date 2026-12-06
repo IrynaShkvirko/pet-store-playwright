@@ -84,6 +84,27 @@ pytest tests/test_pets.py -v
 pytest -k "inventory" -v
 ```
 
+### Logs
+
+Every HTTP call is logged by the `petstore` logger (method, path, status, time), and cleanup by
+`petstore.cleanup`. Passwords and tokens are masked. Logs are captured per test: a failing test prints them under
+"Captured log setup / call / teardown", and Allure attaches them to the test.
+
+Watch logs live while tests run (only without `-n`, because parallel workers can't stream them):
+
+```bash
+pytest --log-cli-level=INFO
+```
+
+Include request and response bodies:
+
+```bash
+pytest --log-cli-level=DEBUG
+```
+
+Use `--log-level=DEBUG` instead to keep the bodies only in the failure output and in Allure. Log format and
+the default level (`INFO`) are set in `pytest.ini`.
+
 ### Allure report
 
 Results are written to `allure-results/` on every run. To view them you need the Allure CLI
@@ -171,6 +192,7 @@ gh workflow run api-tests.yml -f workers=0
 | `pip install` hangs or downloads browsers | Set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. The suite only uses the API client; no browsers are needed, so don't run `playwright install`. |
 | CI `lint` job fails | Run `ruff check --fix . && ruff format .` locally with ruff 0.17.6 and commit the result. A different ruff version can format differently. |
 | Test passes alone but fails with `-n auto` | It depends on state from another test or on order. Make it create its own data. To debug, rerun serially with `-n 0` (or `-p no:xdist`). |
+| Need to see what a test sent and received | Rerun it with `pytest path::test_name --log-cli-level=DEBUG -n 0`, or open the test in Allure. |
 | `-n`: unrecognized arguments | `pytest-xdist` isn't installed; reinstall with `pip install -r requirements.txt`. |
 | `ModuleNotFoundError: api` / `config` | Run `pytest` from the repo root (`pytest.ini` sets `pythonpath = .`), or `pip install -e .`. |
 | `requires-python >=3.12` / syntax errors on `str \| None` | Use Python 3.12+. |

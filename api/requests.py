@@ -1,5 +1,7 @@
 import json
+import logging
 import re
+import time
 from dataclasses import dataclass
 from urllib.parse import parse_qs
 from urllib.parse import urlsplit
@@ -19,6 +21,8 @@ _HTTP_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
 _DIGITS = re.compile(r"^\d+$")
 _DOUBLE = re.compile(r"^[+-]?\d*\.?\d+$")
 _openapi: OpenAPI | None = None
+_SECRET_KEYS = {"password", "token", "api_key"}
+log = logging.getLogger("petstore")
 
 
 def _digits(value) -> bool:
@@ -78,6 +82,7 @@ def send(
     params: dict | None = None,
     json_body: object = None,
     validate: bool = True,
+    secret_response: bool = False,
 ) -> ApiResponse:
     method = method.upper()
     if method not in _HTTP_METHODS:
@@ -89,7 +94,10 @@ def send(
     if json_body is not None:
         options["data"] = json_body
 
+    log.debug("%s %s params=%s body=%s", method, url, redact(params), redact(json_body))
+    started = time.monotonic()
     response = context.fetch(url, **options)
+    elapsed_ms = (time.monotonic() - started) * 1000
     raw = response.body()
     content_type = response.headers.get("content-type", "")
     if raw and "json" in content_type:
@@ -98,7 +106,12 @@ def send(
         body = raw.decode("utf-8", errors="replace")
     else:
         body = None
-    _attach(method, url, response.status, json_body, body)
+    # secret_response: the body itself is a secret (e.g. login returns the session token in "message").
+    shown_body = "***" if secret_response and body is not None else redact(body)
+    _attach(method, url, response.status, redact(json_body), shown_body)
+    level = logging.WARNING if response.status >= 400 else logging.INFO
+    log.log(level, "%s %s -> %s (%.0f ms)", method, url, response.status, elapsed_ms)
+    log.debug("response body=%s", shown_body)
     # got throws on 4xx/5xx. The TypeScript send() does not validate those.
     if response.status >= 400:
         raise ApiError(response.status, method, response.url, body)
@@ -145,6 +158,15 @@ def _attach(method: str, url: str, status_code: int, json_body: object, body: ob
                 name="JSON RESPONSE BODY",
                 attachment_type=allure.attachment_type.JSON,
             )
+
+
+def redact(value: object) -> object:
+    """Copy of value with secret fields masked, so logs and Allure never carry passwords or tokens."""
+    if isinstance(value, dict):
+        return {key: "***" if key in _SECRET_KEYS else redact(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [redact(item) for item in value]
+    return value
 
 
 def _spec_path(path: str) -> str:
