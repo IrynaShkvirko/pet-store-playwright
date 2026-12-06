@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC
+from datetime import datetime
 
 import pytest
 
@@ -24,7 +25,7 @@ def test_user_can_place_order_and_admin_can_read_it(user, admin):
     order = {
         "petId": 1,
         "quantity": 1,
-        "shipDate": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "shipDate": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "status": "placed",
     }
     placed = user.store.place_order(order)

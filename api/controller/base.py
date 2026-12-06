@@ -40,5 +40,13 @@ class BaseController:
         if self._cleanup is not None:
             self._cleanup.add(name, action)
 
-    def _send(self, url: str, *, method: str = "GET", params: dict | None = None, json_body: object = None, validate: bool = True):
+    def _send(
+        self,
+        url: str,
+        *,
+        method: str = "GET",
+        params: dict | None = None,
+        json_body: object = None,
+        validate: bool = True,
+    ):
         return send(self._context, url, method=method, params=params, json_body=json_body, validate=validate)

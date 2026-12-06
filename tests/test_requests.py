@@ -23,7 +23,7 @@ SPEC = {
                             "properties": {"id": {"type": "integer"}},
                         },
                     }
-                }
+                },
             }
         }
     },

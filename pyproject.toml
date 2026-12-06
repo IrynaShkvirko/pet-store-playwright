@@ -19,3 +19,14 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 include = ["api*", "config*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+force-single-line = true
