@@ -1,8 +1,11 @@
+import logging
 import time
 
 from api.controller.base import BaseController
 from api.controller.base import allure_step
 from api.requests import ApiError
+
+log = logging.getLogger("petstore")
 
 
 class StoreController(BaseController):
@@ -30,4 +33,5 @@ class StoreController(BaseController):
             except ApiError as error:
                 if error.status_code != 500 or attempt == 4:
                     raise
+                log.warning("inventory returned 500, retrying (attempt %d of 5)", attempt + 2)
                 time.sleep(0.3)

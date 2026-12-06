@@ -1,3 +1,4 @@
+import logging
 from contextlib import contextmanager
 
 import pytest
@@ -5,6 +6,9 @@ from playwright.sync_api import Playwright
 
 from api.cleanup import CleanupRegistry
 from api.client import ApiClient
+
+# faker logs every locale lookup at DEBUG, which buries our own --log-level=DEBUG output.
+logging.getLogger("faker").setLevel(logging.INFO)
 
 
 @contextmanager
