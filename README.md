@@ -69,6 +69,14 @@ pytest
 Useful variations:
 
 ```bash
+pytest -n auto
+```
+
+runs tests in parallel, one worker per CPU (via [pytest-xdist](https://pytest-xdist.readthedocs.io)); `-n 4` uses
+exactly 4 workers. Every test builds its own clients and cleans up its own data, so tests are independent and can
+run in any order.
+
+```bash
 pytest tests/test_pets.py -v
 ```
 
@@ -126,7 +134,7 @@ docker build -t pet-store-tests .
 docker run --rm -v "$PWD/allure-results:/app/allure-results" pet-store-tests
 ```
 
-Pass extra pytest args by overriding the command:
+Pass extra pytest args by overriding the command, e.g. `pytest -n auto` to run in parallel:
 
 ```bash
 docker compose run --rm api-tests pytest tests/test_user.py -v
@@ -149,12 +157,21 @@ appear as inline annotations on the PR's **Files changed** tab. Both jobs run:
 gh workflow run api-tests.yml
 ```
 
+Tests run in parallel on CI (`pytest -n auto`, one worker per runner CPU). For a manual run you can pick the
+number of workers in the **workers** field, or from the CLI; `0` runs them serially, which helps when debugging:
+
+```bash
+gh workflow run api-tests.yml -f workers=0
+```
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
 | `pip install` hangs or downloads browsers | Set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. The suite only uses the API client; no browsers are needed, so don't run `playwright install`. |
 | CI `lint` job fails | Run `ruff check --fix . && ruff format .` locally with ruff 0.17.6 and commit the result. A different ruff version can format differently. |
+| Test passes alone but fails with `-n auto` | It depends on state from another test or on order. Make it create its own data. To debug, rerun serially with `-n 0` (or `-p no:xdist`). |
+| `-n`: unrecognized arguments | `pytest-xdist` isn't installed; reinstall with `pip install -r requirements.txt`. |
 | `ModuleNotFoundError: api` / `config` | Run `pytest` from the repo root (`pytest.ini` sets `pythonpath = .`), or `pip install -e .`. |
 | `requires-python >=3.12` / syntax errors on `str \| None` | Use Python 3.12+. |
 | Playwright driver fails in a slim Linux image (`libatomic.so.1` missing) | Install `libatomic1` (the `Dockerfile` already does). |

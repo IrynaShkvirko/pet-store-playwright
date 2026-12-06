@@ -1,5 +1,8 @@
+import time
+
 from api.controller.base import BaseController
 from api.controller.base import allure_step
+from api.requests import ApiError
 
 
 class StoreController(BaseController):
@@ -19,4 +22,12 @@ class StoreController(BaseController):
 
     @allure_step("[StoreController] getInventory")
     def get_inventory(self):
-        return self._send("store/inventory").body
+        # shortcut: the public Petstore answers 500 when pets change while inventory is counted (worse with
+        # parallel tests), so retry a few times; drop this when testing against a stable server.
+        for attempt in range(5):
+            try:
+                return self._send("store/inventory").body
+            except ApiError as error:
+                if error.status_code != 500 or attempt == 4:
+                    raise
+                time.sleep(0.3)
