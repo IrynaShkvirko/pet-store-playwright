@@ -85,6 +85,29 @@ Results are written to `allure-results/` on every run. To view them you need the
 allure serve allure-results
 ```
 
+## Linting
+
+[Ruff](https://docs.astral.sh/ruff/) is used for linting and formatting; its settings live in `pyproject.toml`
+(`[tool.ruff]`). Install the same version CI uses and run it from the repo root:
+
+```bash
+pip install ruff==0.17.6
+```
+
+```bash
+ruff check .
+```
+
+```bash
+ruff format --check .
+```
+
+To fix what can be fixed automatically and reformat:
+
+```bash
+ruff check --fix . && ruff format .
+```
+
 ## Run in Docker
 
 Build and run with Compose (results are mounted back to `./allure-results`):
@@ -115,7 +138,8 @@ Point at another Petstore instance by editing the `environment:` block in `docke
 ## Run on CI (GitHub Actions)
 
 The workflow [.github/workflows/api-tests.yml](.github/workflows/api-tests.yml) installs the project on
-Python 3.12 and runs `pytest`. It runs:
+Python 3.12 and runs `pytest`. A separate `lint` job runs `ruff check` and `ruff format --check`; lint problems
+appear as inline annotations on the PR's **Files changed** tab. Both jobs run:
 
 - **Automatically on pull requests** (`pull_request`): when a PR is opened, reopened, or new commits are pushed to it.
   The result shows up as the "API tests" check on the PR.
@@ -130,6 +154,7 @@ gh workflow run api-tests.yml
 | Symptom | Cause / fix |
 |---|---|
 | `pip install` hangs or downloads browsers | Set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`. The suite only uses the API client; no browsers are needed, so don't run `playwright install`. |
+| CI `lint` job fails | Run `ruff check --fix . && ruff format .` locally with ruff 0.17.6 and commit the result. A different ruff version can format differently. |
 | `ModuleNotFoundError: api` / `config` | Run `pytest` from the repo root (`pytest.ini` sets `pythonpath = .`), or `pip install -e .`. |
 | `requires-python >=3.12` / syntax errors on `str \| None` | Use Python 3.12+. |
 | Playwright driver fails in a slim Linux image (`libatomic.so.1` missing) | Install `libatomic1` (the `Dockerfile` already does). |

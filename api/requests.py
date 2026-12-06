@@ -152,7 +152,7 @@ def _spec_path(path: str) -> str:
     if path == prefix:
         return "/"
     if path.startswith(prefix + "/"):
-        return path[len(prefix):]
+        return path[len(prefix) :]
     return path
 
 
@@ -171,10 +171,7 @@ def _as_openapi3(spec: dict) -> dict:
 
 
 def _swagger2_to_openapi3(spec: dict) -> dict:
-    paths = {
-        path: _rewrite_refs(_convert_path_item(item))
-        for path, item in spec.get("paths", {}).items()
-    }
+    paths = {path: _rewrite_refs(_convert_path_item(item)) for path, item in spec.get("paths", {}).items()}
     return {
         "openapi": "3.0.0",
         "info": spec.get("info") or {"title": "api", "version": "0"},
@@ -208,16 +205,13 @@ def _convert_path_item(item: dict) -> dict:
 
 def _convert_operation(operation: dict) -> dict:
     converted = {
-        key: value
-        for key, value in operation.items()
-        if key not in {"consumes", "produces", "parameters", "responses"}
+        key: value for key, value in operation.items() if key not in {"consumes", "produces", "parameters", "responses"}
     }
     parameters = _parameters(operation.get("parameters", []))
     if parameters:
         converted["parameters"] = parameters
     converted["responses"] = {
-        str(status): _convert_response(response)
-        for status, response in operation.get("responses", {}).items()
+        str(status): _convert_response(response) for status, response in operation.get("responses", {}).items()
     }
     # shortcut: petstore.swagger.io omits 2xx for pet writes; the server still returns 200
     if not any(code.startswith("2") for code in converted["responses"]):
@@ -247,10 +241,7 @@ def _convert_response(response: dict) -> dict:
     if "schema" in response:
         converted["content"] = {"application/json": {"schema": response["schema"]}}
     if "headers" in converted:
-        converted["headers"] = {
-            name: _schema_object(header)
-            for name, header in converted["headers"].items()
-        }
+        converted["headers"] = {name: _schema_object(header) for name, header in converted["headers"].items()}
     return converted
 
 
@@ -264,10 +255,7 @@ def _schema_object(value: dict) -> dict:
 
 def _rewrite_refs(node):
     if isinstance(node, dict):
-        rewritten = {
-            key: _rewrite_refs(value)
-            for key, value in node.items()
-        }
+        rewritten = {key: _rewrite_refs(value) for key, value in node.items()}
         ref = rewritten.get("$ref")
         if isinstance(ref, str):
             rewritten["$ref"] = ref.replace("#/definitions/", "#/components/schemas/")
