@@ -31,12 +31,19 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -e .
+        # requirements.txt pins exact versions, the same ones Docker and local setup use
+        run: pip install -r requirements.txt
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - name: Test
         run: pytest -n "$WORKERS"
         env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
           # pull_request runs have no inputs, so they fall back to auto
           WORKERS: ${{ inputs.workers || 'auto' }}
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+          retention-days: 14

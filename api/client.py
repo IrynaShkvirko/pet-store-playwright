@@ -28,13 +28,7 @@ class ApiClient:
         self.close()
 
     @classmethod
-    def unauthorized(cls, playwright: Playwright, cleanup: CleanupRegistry | None = None) -> "ApiClient":
-        return cls(playwright, cleanup=cleanup)
-
-    @classmethod
-    def login_as(
-        cls, playwright: Playwright, username: str, password: str, cleanup: CleanupRegistry | None = None
-    ) -> "ApiClient":
+    def login(cls, playwright: Playwright, username: str, password: str) -> str:
+        """Log in with a throwaway client and return the session token."""
         with cls(playwright) as guest:
-            token = guest.user.login(username, password)
-        return cls(playwright, token, cleanup)
+            return guest.user.login(username, password)

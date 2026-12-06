@@ -3,6 +3,7 @@ from datetime import datetime
 
 import pytest
 
+from api.model.pet import random_id
 from api.model.pet import random_pet
 
 
@@ -23,10 +24,11 @@ def test_inventory_updates_status(admin, status):
 
 def test_user_can_place_order_and_admin_can_read_it(user, admin):
     order = {
+        "id": random_id(),
         "petId": 1,
         "quantity": 1,
         "shipDate": datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "status": "placed",
     }
     placed = user.store.place_order(order)
-    admin.store.get_order_by_id(placed["id"])
+    assert admin.store.get_order_by_id(placed["id"]) == placed, "Admin must read back the order the user placed"
