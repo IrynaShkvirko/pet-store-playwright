@@ -2,6 +2,10 @@ name: API tests
 
 on:
   workflow_dispatch:
+    inputs:
+      workers:
+        description: "Parallel workers: auto (one per CPU), a number, or 0 to run serially"
+        default: auto
   pull_request:
 
 jobs:
@@ -31,6 +35,8 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - name: Test
-        run: pytest
+        run: pytest -n "$WORKERS"
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+          # pull_request runs have no inputs, so they fall back to auto
+          WORKERS: ${{ inputs.workers || 'auto' }}

@@ -11,6 +11,7 @@ dependencies = [
     "pytest",
     "pytest-playwright",
     "pytest-timeout",
+    "pytest-xdist",
     "allure-pytest",
     "faker",
     "pydantic-settings",
